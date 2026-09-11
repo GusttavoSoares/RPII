@@ -1,0 +1,7 @@
+openmeteo_requests==1.7.5
+pandas==3.0.5
+python-dotenv==1.2.3
+Requests==2.34.2
+requests_cache==1.3.3
+retry_requests==2.0.0
+SQLAlchemy==2.0.52

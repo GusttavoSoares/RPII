@@ -1,0 +1,16 @@
+# Variável de ambiente
+.venv
+venv
+__pycache__/
+*.py[cod]
+
+# Env
+.env
+
+.cache.sqlite
+.cache/
+.~lock*
+
+# Dados locais
+herebr_gtfs.zip
+planilha_consolidada_gtfs.xlsx
