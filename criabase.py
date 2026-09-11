@@ -8,7 +8,7 @@ load_dotenv()
 
 # Pega o caminho da pasta onde o script atual está localizado
 pasta_atual = os.path.dirname(os.path.abspath(__file__))
-zip_path = os.path.join(pasta_atual, "herebr_gtfs.zip")
+zip_path = os.path.join(pasta_atual, "data/herebr_gtfs.zip")
 
 engine = create_engine(os.getenv("DATABASE_URL"))
 
