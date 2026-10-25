@@ -1,0 +1,57 @@
+% ============================================================
+% Seção de Metodologia (máximo 2 páginas)
+% Figuras esperadas em: figuras/
+% ============================================================
+\section{Metodologia}
+
+O fluxo de trabalho foi implementado em \texttt{Python}, com os dados armazenados em PostgreSQL, e é composto por cinco etapas: coleta, pré-processamento e alinhamento espacial, construção da variável-alvo, integração de contexto (clima e eventos de exceção) e modelagem.
+
+\subsection{Coleta de dados}
+
+\textbf{Telemetria (AVL).} A API Olho Vivo da SPTrans foi consultada a cada 3 minutos entre 16/09/2026 (23h24) e 23/09/2026 (21h56), registrando prefixo do veículo, linha, sentido, latitude, longitude e horário da última transmissão GPS. Foram selecionadas as cinco linhas de maior demanda (4313-10, 6000-10, 607C-10, 6450-10 e 675K-10), totalizando 214.163 registros. Por falhas na coleta, o fim de semana ficou sem dados e os dias 18/09 e 21/09 estão incompletos, restando cinco dias úteis.
+
+\textbf{Dados estáticos (GTFS).} Do GTFS da SPTrans foram usados \texttt{shapes.txt} (traçado das linhas), \texttt{stops.txt} e \texttt{stop\_times.txt} (pontos de parada e sua sequência) e \texttt{frequencies.txt} (intervalo planejado entre ônibus por faixa horária). Os horários de \texttt{stop\_times.txt} são interpolados linearmente pela própria SPTrans (intervalo constante entre pontos), por isso não foram usados como referência de pontualidade.
+
+\textbf{Clima.} Precipitação, vento e temperatura horários foram obtidos da \textit{Historical Weather API} do Open-Meteo para o centro de São Paulo. Uma segunda base, com as mesmas variáveis para cinco regiões da cidade, foi usada em um experimento complementar.
+
+\textbf{Eventos de exceção.} A API da ARTESP, prevista inicialmente, cobre apenas rodovias estaduais, enquanto as linhas estudadas circulam em vias municipais. Ela foi substituída pelo histórico de pontos de alagamento do Centro de Gerenciamento de Emergências Climáticas (CGE) da Prefeitura, que informa rua, referência, sentido e horários de início e fim de cada ocorrência. Os endereços foram geocodificados com o OpenStreetMap (Nominatim para endereços com número e Overpass para cruzamentos). No período foram registrados 13 pontos de alagamento (4 em 21/09 e 9 em 22/09).
+
+\subsection{Pré-processamento e alinhamento espacial}
+
+As coordenadas exportadas da planilha de coleta tiveram o ponto decimal convertido em separador de milhar (ex.: \texttt{-2.356.755.125}); como todas as coordenadas da cidade têm dois dígitos inteiros, elas foram reconstruídas removendo a pontuação e reposicionando a vírgula. O horário GPS foi convertido de UTC para o horário local. Registros duplicados e fora dos limites da cidade foram descartados (282 registros).
+
+Cada traçado do \texttt{shapes.txt} foi tratado como uma polilinha cuja distância acumulada é calculada pela fórmula de Haversine. Cada leitura de GPS e cada ponto de parada foram projetados ortogonalmente sobre o traçado, obtendo-se a distância percorrida ao longo da linha ($s$) e a distância perpendicular ao traçado; leituras a mais de 150\,m do traçado seriam descartadas. As leituras de cada veículo foram separadas em viagens sempre que houve mais de 15 minutos sem sinal ou um recuo superior a 1\,km (retorno ao início da linha). Em cada viagem foram removidos saltos com velocidade implícita superior a 80\,km/h, e pequenos recuos causados por ruído foram achatados, tornando $s$ monotônico no tempo.
+
+\subsection{Variável-alvo: tempo de percurso por trecho}
+
+Como a coleta tem resolução de 3 minutos, o instante em que o ônibus passa por um ponto foi estimado por interpolação linear entre a última leitura antes e a primeira depois do ponto, desde que separadas por no máximo 7 minutos. Cada linha e sentido foi dividido em trechos de aproximadamente 2\,km, delimitados por pontos de parada (o terminal inicial é ignorado para não contabilizar o tempo de espera). A variável-alvo é o \textbf{tempo de percurso de um ônibus em um trecho}. Passagens com velocidade média fora do intervalo de 2 a 60\,km/h foram descartadas, resultando em 52.492 passagens em 83 trechos. O mesmo procedimento aplicado a todos os pontos de parada gerou 281.433 horários de passagem, usados na análise de regularidade.
+
+\subsection{Integração de contexto}
+
+Cada passagem recebeu as variáveis climáticas da hora correspondente (chuva na hora, chuva acumulada em 3 horas, temperatura e vento). A \textit{flag} de contexto (\textit{incidente\_flag}) assume valor 1 quando a passagem ocorre durante um alagamento do CGE localizado a até 300\,m do traçado e dentro dos limites do trecho; no período, 258 passagens foram marcadas.
+
+\subsection{Modelagem e avaliação}
+
+As variáveis de entrada estão na Tabela~\ref{tab:features}. A mediana histórica e o tempo do ônibus anterior foram calculados apenas com dados de treino, evitando vazamento de informação.
+
+\begin{table}[ht]
+\centering
+\caption{Variáveis de entrada dos modelos.}
+\label{tab:features}
+\small
+\begin{tabular}{|l|l|}
+\hline
+\textbf{Grupo} & \textbf{Variáveis} \\ \hline
+Temporal & hora do dia (codificação seno/cosseno) \\ \hline
+Trecho & comprimento; mediana histórica do tempo no trecho naquela hora \\ \hline
+Operação & tempo do ônibus anterior no mesmo trecho; minutos desde a sua passagem \\ \hline
+Clima & chuva na hora; chuva acumulada em 3\,h; temperatura; vento \\ \hline
+Evento & \textit{incidente\_flag} (alagamento do CGE no trecho) \\ \hline
+\end{tabular}
+\end{table}
+
+O algoritmo principal é o K-Nearest Neighbors (KNN) para regressão, com padronização das variáveis: o tempo previsto é a média dos tempos das $k$ passagens históricas mais semelhantes. Foram avaliadas duas versões: \textit{sem contexto} (variáveis temporais, de trecho e de operação) e \textit{com contexto} (todas as variáveis). Para comparação, foram usadas duas referências simples (\textit{baselines}): a mediana histórica do trecho e o tempo do ônibus anterior.
+
+A divisão foi temporal: treino de 16 a 22/09 (39.870 passagens) e teste em 23/09 (12.622 passagens). O número de vizinhos $k \in \{1, \dots, 300\}$ e a ponderação (uniforme ou pela distância) foram escolhidos por validação cruzada em que cada dia de treino é usado uma vez como validação. As métricas são MAE, RMSE, MAPE e $R^2$. A incerteza da previsão do KNN foi estimada pelos percentis de 2,5\% e 97,5\% dos tempos dos $k$ vizinhos (intervalo de 95\%).
+
+\textbf{Regularidade e comboios.} O intervalo real entre ônibus consecutivos em cada ponto foi comparado ao intervalo planejado em \texttt{frequencies.txt}. Considerou-se \textit{comboio} a chegada com intervalo inferior a 25\% do planejado. Intervalos que atravessam falhas da coleta foram descartados.

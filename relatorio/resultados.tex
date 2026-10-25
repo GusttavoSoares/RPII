@@ -1,0 +1,133 @@
+% ============================================================
+% Seção de Resultados parciais (máximo 6 páginas)
+% Figuras esperadas em: figuras/
+% ============================================================
+\section{Resultados parciais}
+
+\subsection{Caracterização da operação}
+
+A Figura~\ref{fig:velocidade} mostra a velocidade média por hora nos dias úteis. Todas as linhas apresentam quedas nos picos da manhã (7h--8h) e da tarde (17h--18h), passando de 25--30\,km/h na madrugada para 14--17\,km/h nas linhas da Zona Sul (607C-10, 6450-10 e 675K-10). As linhas 6000-10 e 4313-10, com longos trechos em avenidas largas, mantêm velocidades mais altas ao longo do dia. A semana de coleta teve pouca chuva: a maior precipitação horária registrada foi de 4,5\,mm/h.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.85\textwidth]{figuras/02_velocidade_por_linha.png}
+\caption{Velocidade média por hora do dia, por linha (dias úteis).}
+\label{fig:velocidade}
+\end{figure}
+
+\subsection{Regularidade do serviço e formação de comboios}
+
+Uma primeira auditoria considerava a passagem de um ônibus quando uma leitura de GPS caía a até 150\,m do ponto e indicava intervalos reais de 10 a mais de 60 minutos. Ao refazer a análise, verificou-se que, com leituras a cada 3 minutos, um ônibus a 20\,km/h percorre cerca de 1\,km entre duas leituras e, na maioria das vezes, passa pelo ponto sem ser registrado dentro do raio. Nos cinco pontos auditados, esse critério detectou apenas 26\% a 51\% das passagens, inflando o intervalo medido (Figura~\ref{fig:metodo150}). Com a interpolação ao longo do traçado, o intervalo mediano real fica próximo do planejado.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.85\textwidth]{figuras/21_metodo_150m_vs_interpolacao.png}
+\caption{Intervalo mediano entre ônibus nos pontos auditados: planejado, medido pelo raio de 150\,m e medido por interpolação.}
+\label{fig:metodo150}
+\end{figure}
+
+O problema da operação está na irregularidade, não no intervalo médio. O desvio-padrão dos intervalos tem a mesma ordem de grandeza da sua média, e de 13\% a 17\% das chegadas ocorrem em comboio (Tabela~\ref{tab:comboios}). As maiores taxas aparecem no pico da tarde e à noite: 22\% na 607C-10 entre 16h e 19h e 23\% na 6000-10 entre 20h e 23h. O diagrama espaço-tempo da Figura~\ref{fig:espacotempo} mostra o fenômeno: trajetórias que se aproximam e passam a andar juntas, típicas do mecanismo em que o ônibus atrasado embarca mais passageiros e é alcançado pelo seguinte.
+
+\begin{table}[ht]
+\centering
+\caption{Intervalo entre ônibus e taxa de comboios por linha (todos os pontos, dias úteis).}
+\label{tab:comboios}
+\small
+\begin{tabular}{|l|c|c|c|c|}
+\hline
+\textbf{Linha} & \textbf{Planejado (min)} & \textbf{Real, mediana (min)} & \textbf{Desvio-padrão (min)} & \textbf{Comboios (\%)} \\ \hline
+4313-10 & 8,0 & 7,6 & 7,2 & 12,7 \\ \hline
+6000-10 & 5,0 & 4,3 & 4,6 & 17,4 \\ \hline
+607C-10 & 5,0 & 4,7 & 5,0 & 15,5 \\ \hline
+6450-10 & 8,0 & 8,1 & 8,1 & 13,9 \\ \hline
+675K-10 & 7,0 & 6,9 & 6,5 & 14,5 \\ \hline
+\end{tabular}
+\end{table}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.9\textwidth]{figuras/16_diagrama_espaco_tempo.png}
+\caption{Diagrama espaço-tempo da linha 4313-10 (ida) em 17/09, das 5h às 10h. Cada curva é um ônibus; os pontos vermelhos marcam chegadas em comboio.}
+\label{fig:espacotempo}
+\end{figure}
+
+\subsection{Previsão do tempo de percurso com KNN}
+
+A curva de validação (Figura~\ref{fig:knn}a) mostra o compromisso típico do KNN: com $k=1$ o modelo copia um único caso e erra 97\,s em média; o erro cai até $k=50$ (75\,s) e volta a subir quando vizinhos pouco semelhantes passam a ser incluídos. A ponderação pela distância foi ligeiramente melhor que a uniforme. Os valores escolhidos foram $k=150$ para o KNN sem contexto e $k=50$ para o KNN com contexto.
+
+\begin{figure}[ht]
+\centering
+\begin{minipage}{0.53\textwidth}
+\centering
+\includegraphics[width=\textwidth]{figuras/03_curva_k.png}\\
+\small (a)
+\end{minipage}
+\hfill
+\begin{minipage}{0.43\textwidth}
+\centering
+\includegraphics[width=\textwidth]{figuras/05_previsto_vs_real.png}\\
+\small (b)
+\end{minipage}
+\caption{(a) Erro de validação em função de $k$; (b) tempo previsto pelo KNN com contexto versus tempo real no dia de teste.}
+\label{fig:knn}
+\end{figure}
+
+A Tabela~\ref{tab:metricas} resume o desempenho no dia de teste. O KNN sem contexto obteve MAE de 74\,s por trecho (MAPE de 13,6\%), 13\% abaixo da mediana histórica (85\,s) e 11\% abaixo do ônibus anterior (83\,s), além de reduzir o RMSE em relação à mediana histórica de 217\,s para 177\,s. A inclusão das variáveis de contexto não trouxe ganho (76\,s).
+
+\begin{table}[ht]
+\centering
+\caption{Desempenho no dia de teste (23/09). Tempo médio por trecho: 7,7 minutos.}
+\label{tab:metricas}
+\small
+\begin{tabular}{|l|c|c|c|c|}
+\hline
+\textbf{Modelo} & \textbf{MAE (s)} & \textbf{RMSE (s)} & \textbf{MAPE (\%)} & \textbf{$R^2$} \\ \hline
+Mediana histórica (\textit{baseline}) & 85,2 & 217,3 & 14,5 & 0,40 \\ \hline
+Ônibus anterior (\textit{baseline}) & 83,3 & 179,0 & 16,1 & 0,59 \\ \hline
+\textbf{KNN sem contexto} ($k=150$) & \textbf{74,1} & \textbf{176,6} & \textbf{13,6} & \textbf{0,60} \\ \hline
+KNN com contexto ($k=50$) & 76,5 & 178,3 & 14,1 & 0,60 \\ \hline
+\end{tabular}
+\end{table}
+
+A Figura~\ref{fig:knn}b mostra que as previsões se concentram em torno da diagonal, mas as passagens muito lentas (acima de 15 minutos) ficam abaixo dela: o modelo subestima atrasos extremos, que são raros no histórico. O erro também varia ao longo do dia (Figura~\ref{fig:erros}), com picos às 8h--9h e 17h--20h; é justamente nos picos que o KNN mais se afasta da mediana histórica (cerca de 100\,s contra 127\,s às 8h).
+
+A Figura~\ref{fig:serie} ilustra a previsão em um trecho da linha 6000-10 ao longo do dia de teste, junto com o intervalo de 95\% obtido a partir dos vizinhos. Na média, o intervalo tem largura de 4,1 minutos e contém 90,8\% dos tempos reais, pouco abaixo da cobertura nominal de 95\%.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.9\textwidth]{figuras/07_serie_trecho.png}
+\caption{Tempo real e previsto em um trecho da linha 6000-10 em 23/09, com o intervalo de 95\% do KNN.}
+\label{fig:serie}
+\end{figure}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.75\textwidth]{figuras/06_erro_por_hora.png}
+\caption{Erro absoluto médio por hora no dia de teste.}
+\label{fig:erros}
+\end{figure}
+
+\textbf{Experimento com clima regional.} Para verificar se a ausência de efeito do clima se devia à medição em um único ponto, os modelos foram reavaliados com validação deixando um dia de fora, usando a chuva da região mais próxima de cada trecho. O resultado foi o oposto do esperado: o MAE do KNN passou de 68,2\,s sem clima para 71,3\,s com a chuva do centro e 74,2\,s com a chuva regional; nas horas com chuva, de 69,3\,s para 76,7\,s e 105,0\,s, respectivamente. Com apenas cinco dias, o padrão de chuva identifica o dia, e o modelo passa a buscar vizinhos de um dia com trânsito diferente em vez de aprender o efeito da chuva.
+
+\subsection{Eventos de exceção: alagamentos}
+
+Em 22/09, o CGE registrou um alagamento na Av.\ Santo Amaro, esquina com a Av.\ Roque Petroni Júnior, entre 6h28 e 10h20, sobre o traçado das linhas 607C-10 e 6450-10. A Figura~\ref{fig:alagamento}a compara o tempo de percurso nesse dia com a mediana dos outros dias, no mesmo trecho e horário. Às 8h, os trechos com alagamento estavam 20\% mais lentos que o normal, enquanto os demais trechos das mesmas linhas estavam cerca de 5\% mais lentos; a diferença desaparece após o fim da ocorrência. Os registros só começam por volta das 8h por falha na coleta.
+
+\begin{figure}[ht]
+\centering
+\begin{minipage}{0.53\textwidth}
+\centering
+\includegraphics[width=\textwidth]{figuras/10_estudo_de_caso_alagamento.png}\\
+\small (a)
+\end{minipage}
+\hfill
+\begin{minipage}{0.45\textwidth}
+\centering
+\includegraphics[width=\textwidth]{figuras/11_erro_durante_alagamento.png}\\
+\small (b)
+\end{minipage}
+\caption{(a) Tempo de percurso em 22/09 em relação a um dia normal; (b) erro dos modelos nas passagens com e sem alagamento.}
+\label{fig:alagamento}
+\end{figure}
+
+Treinando com os demais dias e testando em 22/09, o erro aumentou nas 258 passagens afetadas pelo alagamento (Figura~\ref{fig:alagamento}b): no KNN, de 73\,s para 95\,s (cerca de 30\% a mais); na mediana histórica, de 74\,s para 102\,s (38\% a mais). No entanto, a \textit{flag} de alagamento não pôde ser aprendida: os eventos de 21/09 ocorreram em horários sem coleta, de modo que nenhuma passagem do conjunto de treino tinha \textit{flag} igual a 1 e os modelos com e sem a \textit{flag} produziram o mesmo resultado.
