@@ -19,6 +19,7 @@ from modelo_knn import (
     engine,
     metricas,
 )
+from base_completa import executar
 
 
 ALVO = "tempo_percurso_s"
@@ -141,8 +142,15 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dia-teste", type=date.fromisoformat, help="Dia de teste em AAAA-MM-DD.")
     parser.add_argument("--estudo-alagamento", nargs="?", const=COLUNA_ALAGAMENTO, metavar="COLUNA_DA_FLAG")
+    parser.add_argument("--so-setembro", action="store_true",
+                        help="Só a coleta 1, como no relatório parcial (padrão: setembro + novembro).")
     parser.add_argument("--salvar-postgres", action="store_true")
     args = parser.parse_args()
+
+    # Padrão: setembro + novembro. As outras opções continuam valendo para a coleta 1.
+    if not (args.so_setembro or args.dia_teste or args.estudo_alagamento or args.salvar_postgres):
+        executar("Random Forest", criar_modelo, GRADE)
+        return
 
     # As mesmas junções do KNN também fornecem o ônibus anterior já concluído.
     dados = carregar()

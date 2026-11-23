@@ -14,3 +14,5 @@ __pycache__/
 # Dados locais
 herebr_gtfs.zip
 planilha_consolidada_gtfs.xlsx
+*.csv
+!resultados/metricas.csv

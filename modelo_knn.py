@@ -1,4 +1,5 @@
 import os
+import sys
 import numpy as np
 import pandas as pd
 import matplotlib
@@ -6,6 +7,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from sqlalchemy import create_engine
 from dotenv import load_dotenv
+from sklearn.model_selection import ParameterGrid
 from sklearn.neighbors import KNeighborsRegressor
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
@@ -68,7 +70,7 @@ def salvar(fig, nome):
 # ==========================================
 # 2. MONTAGEM DO DATASET
 # ==========================================
-def marcar_eventos(df):
+def marcar_eventos(df, sufixo=""):
     """
     Flag de contexto (Etapa 3 do artigo): 1 quando a passagem do ônibus pelo trecho
     coincide no tempo com um alagamento do CGE localizado a até RAIO_EVENTO_M do
@@ -76,7 +78,7 @@ def marcar_eventos(df):
     """
     eventos = pd.read_sql(
         "SELECT el.linha, el.direction_id, el.s_evento, el.dist_tracado_m, e.inicio, e.fim "
-        "FROM eventos_linha el JOIN eventos_cge e USING (evento_id)",
+        f"FROM eventos_linha{sufixo} el JOIN eventos_cge{sufixo} e USING (evento_id)",
         engine,
     )
     eventos = eventos[eventos["dist_tracado_m"] <= RAIO_EVENTO_M]
@@ -90,19 +92,21 @@ def marcar_eventos(df):
         df.loc[afetado, "incidente_flag"] = 1
     return df
 
-def carregar():
-    df = pd.read_sql("SELECT * FROM tempos_trecho", engine)
-    clima = pd.read_sql("SELECT * FROM clima_horario", engine).sort_values("data_hora")
-    clima["chuva_3h_mm"] = clima["chuva_mm"].rolling(3, min_periods=1).sum()
+def carregar(sufixo=""):
+    """sufixo='_completo' usa as tabelas com as duas coletas (setembro + novembro)."""
+    df = pd.read_sql(f"SELECT * FROM tempos_trecho{sufixo}", engine)
+    clima = pd.read_sql(f"SELECT * FROM clima_horario{sufixo}", engine).sort_values("data_hora")
+    # Janela por tempo (não por linhas), para não somar horas de coletas diferentes
+    clima["chuva_3h_mm"] = clima.rolling("3h", on="data_hora")["chuva_mm"].sum()
 
     df["hora_cheia"] = df["t_inicio"].dt.floor("h")
     df = df.merge(clima.rename(columns={"data_hora": "hora_cheia"}), on="hora_cheia", how="left")
 
     # Chuva da região mais próxima de cada trecho (planilha clima_sp, ver importar_clima_regional.py)
-    regiao = pd.read_sql("SELECT linha, direction_id, trecho, regiao FROM trecho_regiao", engine)
-    clima_regional = pd.read_sql("SELECT * FROM clima_regional", engine)
+    regiao = pd.read_sql(f"SELECT linha, direction_id, trecho, regiao FROM trecho_regiao{sufixo}", engine)
+    clima_regional = pd.read_sql(f"SELECT * FROM clima_regional{sufixo}", engine)
     df = df.merge(regiao, on=CHAVE_TRECHO, how="left").merge(clima_regional, on=["regiao", "hora_cheia"], how="left")
-    df = marcar_eventos(df)
+    df = marcar_eventos(df, sufixo)
 
     hora = df["t_inicio"].dt.hour + df["t_inicio"].dt.minute / 60
     df["hora"] = df["t_inicio"].dt.hour
@@ -134,7 +138,14 @@ def adicionar_historico(treino, alvo):
     return alvo.dropna(subset=["tempo_historico_s"])
 
 def knn(k, pesos):
-    return make_pipeline(StandardScaler(), KNeighborsRegressor(n_neighbors=k, weights=pesos))
+    # n_jobs=-1: busca dos vizinhos em todos os núcleos (não muda o resultado, só o tempo)
+    return make_pipeline(StandardScaler(), KNeighborsRegressor(n_neighbors=k, weights=pesos, n_jobs=-1))
+
+# Mesma interface de modelo_random_forest.py e modelo_rna.py (usada por base_completa.py e modelos.py)
+GRADE = list(ParameterGrid({"k": VALORES_K, "pesos": ["uniform", "distance"]}))
+
+def criar_modelo(parametros):
+    return knn(parametros["k"], parametros["pesos"])
 
 def metricas(y, p):
     return {
@@ -306,6 +317,12 @@ def grafico_erro_chuva(teste):
 # 5. EXECUÇÃO
 # ==========================================
 if __name__ == "__main__":
+    # Padrão: base com setembro + novembro. --so-setembro reproduz o relatório parcial (teste em 23/09).
+    if "--so-setembro" not in sys.argv:
+        from base_completa import executar  # import aqui: base_completa importa este arquivo
+        executar("KNN", criar_modelo, GRADE)
+        sys.exit()
+
     df = carregar()
     treino_bruto = df[df["dia"] < DIA_TESTE]
     teste_bruto = df[df["dia"] == DIA_TESTE]

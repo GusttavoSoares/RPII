@@ -39,9 +39,9 @@ def carregar_clima_regional():
 # ==========================================
 # 3. REGIÃO MAIS PRÓXIMA DE CADA TRECHO
 # ==========================================
-def regiao_dos_trechos(regioes):
+def regiao_dos_trechos(regioes, tabela="tempos_trecho"):
     trechos = pd.read_sql(
-        "SELECT DISTINCT linha, direction_id, trecho, s_inicio, s_fim FROM tempos_trecho", engine)
+        f"SELECT DISTINCT linha, direction_id, trecho, s_inicio, s_fim FROM {tabela}", engine)
     viagens, shapes, _ = carregar_gtfs()
     linhas = []
     for _, vg in viagens.iterrows():

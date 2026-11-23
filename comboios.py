@@ -19,8 +19,8 @@ JANELA_DIAGRAMA = ("2026-09-17 05:00", "2026-09-17 10:00")
 # ==========================================
 # 2. INTERVALOS ENTRE ÔNIBUS EM CADA PONTO
 # ==========================================
-def buracos_da_coleta():
-    extracoes = pd.read_sql("SELECT DISTINCT data_hora_extracao FROM posicao_veiculos ORDER BY 1", engine)
+def buracos_da_coleta(tabela_avl="posicao_veiculos"):
+    extracoes = pd.read_sql(f"SELECT DISTINCT data_hora_extracao FROM {tabela_avl} ORDER BY 1", engine)
     t = extracoes["data_hora_extracao"]
     gap = t.diff() > pd.Timedelta(minutes=BURACO_COLETA_MIN)
     return pd.DataFrame({"inicio": t.shift()[gap].values, "fim": t[gap].values})
@@ -36,8 +36,9 @@ def intervalo_planejado():
         """, engine)
     return freq.groupby(["linha", "direction_id", "hora"])["planejado_min"].mean().reset_index()
 
-def calcular_intervalos():
-    p = pd.read_sql("SELECT * FROM passagens_parada", engine)
+def calcular_intervalos(sufixo="", tabela_avl="posicao_veiculos"):
+    """sufixo='_completo' e tabela_avl='onibus_posicao' usam as duas coletas."""
+    p = pd.read_sql(f"SELECT * FROM passagens_parada{sufixo}", engine)
     p = p.sort_values(["linha", "direction_id", "stop_sequence", "t_passagem"])
     grupo = p.groupby(["linha", "direction_id", "stop_sequence"])
     p["t_anterior"] = grupo["t_passagem"].shift()
@@ -47,7 +48,7 @@ def calcular_intervalos():
     p = p[(p["intervalo_min"] <= INTERVALO_MAX_MIN) & (p["prefixo_veiculo"] != p["prefixo_anterior"])]
 
     # Intervalos que atravessam um buraco da coleta não são confiáveis
-    for _, b in buracos_da_coleta().iterrows():
+    for _, b in buracos_da_coleta(tabela_avl).iterrows():
         p = p[~((p["t_anterior"] < b["fim"]) & (p["t_passagem"] > b["inicio"]))]
 
     p["hora"] = p["t_passagem"].dt.hour

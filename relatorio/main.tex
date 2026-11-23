@@ -1,0 +1,46 @@
+\documentclass[12pt]{article}
+
+\usepackage{sbc-template}
+\usepackage{graphicx,url}
+\usepackage[utf8]{inputenc}
+\usepackage[brazil]{babel}
+\usepackage{amsmath}
+\usepackage{array}
+
+\sloppy
+
+\title{Previsão de atrasos de ônibus do transporte público de São Paulo utilizando aprendizado de máquina e eventos de exceção}
+
+\author{Radija I. Silva\inst{1}, Geovanny A. da Costa Brandão\inst{1}, Gustavo S. C. Soares\inst{1}}
+
+\address{Escola de Artes, Ciências e Humanidades -- Universidade de São Paulo (EACH-USP)\\
+  Rua Arlindo Béttio, 1000 -- Ermelino Matarazzo\\
+  03828-000 -- São Paulo -- SP -- Brazil
+  \email{radija.ingrid@usp.br, geovanny@usp.br, soares.gustavo@usp.br}
+}
+
+\begin{document}
+
+\maketitle
+
+% ============================================================
+% Título e resumo (máximo 1 página)
+% ============================================================
+\begin{abstract}
+Urban mobility is essential for the sustainable functioning of large cities. In São Paulo, bus delays caused by exceptional events, such as heavy rainfall and flooding, are not effectively mitigated, since routing applications usually react to them only after they occur. This work builds an integrated dataset with three weeks of real-time vehicle location (AVL) of five bus lines, GTFS, weather data and flood records from the city's emergency center (CGE), totaling 197 thousand traversals of road segments of about 2\,km, and compares K-Nearest Neighbors, Random Forest and a multilayer perceptron (MLP) for predicting segment travel times, with and without contextual variables. The three algorithms performed almost equally and reduced the mean absolute error by 14\% compared to the historical median of each segment, with the largest gains at peak hours. Moderate rain made trips slower and floods increased travel times by more than 50\%, but weather and flood variables did not reduce the average error, not even when predicting in advance without real-time information, and during floods the models reacted to the delay through the previous bus's travel time but did not anticipate it, still underestimating travel times on flooded segments by 5 to 6 minutes. The results indicate that anticipating exceptional events requires longer data collections and more direct indicators of these events.
+\end{abstract}
+
+\begin{resumo}
+A mobilidade urbana é essencial para o funcionamento sustentável das grandes cidades. Em São Paulo, atrasos dos ônibus decorrentes de eventos de exceção, como chuvas intensas e alagamentos, não são devidamente contornados, pois os aplicativos de roteamento geralmente reagem a eles somente após sua ocorrência. Este trabalho constrói uma base integrada com três semanas de localização dos ônibus em tempo real (AVL) de cinco linhas, GTFS, dados meteorológicos e registros de alagamentos do CGE, totalizando 197 mil passagens por trechos de cerca de 2\,km, e compara o K-Nearest Neighbors, o Random Forest e um perceptron multicamadas (MLP) na previsão do tempo de percurso por trecho, com e sem variáveis de contexto. Os três algoritmos tiveram desempenho praticamente igual e reduziram o erro absoluto médio em 14\% em relação à mediana histórica de cada trecho, com os maiores ganhos nos horários de pico. A chuva moderada deixou as viagens mais lentas e os alagamentos aumentaram o tempo de viagem em mais de 50\%, mas as variáveis de clima e de alagamento não reduziram o erro médio, nem mesmo na previsão antecipada, sem informação em tempo real, e, durante os alagamentos, os modelos reagiram ao atraso por meio do tempo do ônibus anterior, mas não o anteciparam, subestimando em 5 a 6 minutos o tempo nos trechos alagados. Os resultados indicam que antecipar eventos de exceção exige coletas mais longas e indicadores mais diretos desses eventos.
+\end{resumo}
+
+\input{introducao}
+\input{trabalhos_correlatos}
+\input{metodologia}
+\input{resultados}
+\input{conclusao}
+
+\bibliographystyle{sbc}
+\bibliography{referencias}
+
+\end{document}

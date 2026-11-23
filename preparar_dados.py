@@ -1,4 +1,5 @@
 import os
+import sys
 import numpy as np
 import pandas as pd
 from sqlalchemy import create_engine
@@ -10,6 +11,11 @@ load_dotenv()
 # 1. CONFIGURAÇÕES
 # ==========================================
 engine = create_engine(os.getenv("DATABASE_URL"))
+
+# --completo: usa as duas coletas (setembro + novembro, tabela onibus_posicao) e
+# grava as tabelas com sufixo _completo, sem alterar as tabelas só de setembro.
+SUFIXO = "_completo" if "--completo" in sys.argv else ""
+TABELA_AVL = "onibus_posicao" if SUFIXO else "posicao_veiculos"
 
 LINHAS = ["6000-10", "675K-10", "4313-10", "6450-10", "607C-10"]
 
@@ -104,7 +110,7 @@ def carregar_gtfs():
 def carregar_avl():
     df = pd.read_sql(
         "SELECT letreiro_linha AS linha, codigo_linha, prefixo_veiculo, latitude, longitude, horario_captura_gps "
-        "FROM posicao_veiculos",
+        f"FROM {TABELA_AVL}",
         engine,
     )
     df["direction_id"] = (df["codigo_linha"] >= OFFSET_SENTIDO_2).astype(int)
@@ -258,13 +264,13 @@ def processar():
 
 if __name__ == "__main__":
     df, leituras, passagens = processar()
-    leituras.to_sql("leituras_viagem", engine, if_exists="replace", index=False, chunksize=50000)
-    passagens.to_sql("passagens_parada", engine, if_exists="replace", index=False, chunksize=50000)
-    print(f"{len(leituras)} leituras limpas salvas em 'leituras_viagem'.")
-    print(f"{len(passagens)} passagens por ponto de ônibus salvas em 'passagens_parada'.")
-    df.to_sql("tempos_trecho", engine, if_exists="replace", index=False)
-    df.to_csv("data/tempos_trecho.csv", index=False)
-    print(f"{len(df)} passagens por trecho salvas na tabela 'tempos_trecho'.\n")
+    leituras.to_sql("leituras_viagem" + SUFIXO, engine, if_exists="replace", index=False, chunksize=50000)
+    passagens.to_sql("passagens_parada" + SUFIXO, engine, if_exists="replace", index=False, chunksize=50000)
+    print(f"{len(leituras)} leituras limpas salvas em 'leituras_viagem{SUFIXO}'.")
+    print(f"{len(passagens)} passagens por ponto de ônibus salvas em 'passagens_parada{SUFIXO}'.")
+    df.to_sql("tempos_trecho" + SUFIXO, engine, if_exists="replace", index=False)
+    df.to_csv(f"data/tempos_trecho{SUFIXO}.csv", index=False)
+    print(f"{len(df)} passagens por trecho salvas na tabela 'tempos_trecho{SUFIXO}'.\n")
     print(df.groupby("sentido").agg(
         passagens=("tempo_percurso_s", "size"),
         viagens=("viagem_id", "nunique"),
