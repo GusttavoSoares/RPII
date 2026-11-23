@@ -1,57 +1,65 @@
 % ============================================================
-% Seção de Metodologia (máximo 2 páginas)
-% Figuras esperadas em: figuras/
+% Metodologia (máximo 3 páginas)
 % ============================================================
 \section{Metodologia}
 
-O fluxo de trabalho foi implementado em \texttt{Python}, com os dados armazenados em PostgreSQL, e é composto por cinco etapas: coleta, pré-processamento e alinhamento espacial, construção da variável-alvo, integração de contexto (clima e eventos de exceção) e modelagem.
+Este projeto adota uma metodologia baseada em aprendizado de máquina, capaz de estimar atrasos em ônibus do transporte público da cidade de São Paulo. Adotando uma arquitetura de processamento de dados desenvolvida em \texttt{Python}, com banco de dados PostgreSQL e modelos da biblioteca scikit-learn \cite{pedregosa2011}, o fluxo de trabalho é estruturado em cinco etapas sequenciais, detalhadas a seguir.
 
-\subsection{Coleta de dados}
+\subsection*{Etapa 1: Estruturação do Banco de Dados Dinâmico e Heterogêneo}
+Esta etapa consiste na estruturação de um banco de dados dinâmico e heterogêneo, unindo quatro fontes principais de informação para modelar o comportamento espaço-temporal do tráfego urbano:
 
-\textbf{Telemetria (AVL).} A API Olho Vivo da SPTrans foi consultada a cada 3 minutos entre 16/09/2026 (23h24) e 23/09/2026 (21h56), registrando prefixo do veículo, linha, sentido, latitude, longitude e horário da última transmissão GPS. Foram selecionadas as cinco linhas de maior demanda (4313-10, 6000-10, 607C-10, 6450-10 e 675K-10), totalizando 214.163 registros. Por falhas na coleta, o fim de semana ficou sem dados e os dias 18/09 e 21/09 estão incompletos, restando cinco dias úteis.
+\begin{itemize}
+    \item \textbf{Dados Estáticos (GTFS):} Coleta da Especificação Geral sobre Feeds de Transporte Público (\textit{General Transit Feed Specification}, GTFS) da SPTrans para mapear a infraestrutura fixa. São extraídos os arquivos \texttt{stops.txt} (latitudes e longitudes dos pontos de parada), \texttt{routes.txt} e \texttt{trips.txt} (linhas e viagens), \texttt{stop\_times.txt} (sequência das paradas de cada viagem), \texttt{frequencies.txt} (intervalo planejado entre ônibus por faixa horária) e \texttt{shapes.txt} (sequência de coordenadas que desenham o traçado físico da linha).
+    \item \textbf{Dados AVL em Tempo Real (Localização Automática de Veículos):} Consumo periódico, a cada 3 minutos, por meio de requisições em formato JSON à \textbf{API Olho Vivo da SPTrans} \cite{sptrans}, dos dados de telemetria dos ônibus das cinco linhas de maior demanda (4313-10, 6000-10, 607C-10, 6450-10 e 675K-10). Os metadados processados incluem a linha e o sentido, o prefixo do veículo, a latitude, a longitude e o horário da última transmissão GPS. Foram feitas duas coletas. A primeira, de 16/09/2026 (23h24) a 23/09/2026 (21h56), tem 213.881 registros e, por falhas, apenas cinco dias úteis. A segunda, já no período chuvoso, de 06/11/2026 (14h50) a 19/11/2026 (23h07), tem 603.463 registros em 14 dias seguidos. Na segunda coleta, o horário de transmissão do GPS não foi gravado e foi substituído pelo horário da consulta à API. Como o GPS transmite com atraso de poucos segundos a cerca de um minuto, essa substituição desloca os dois extremos de um trecho de forma semelhante e tem pouco efeito sobre o tempo de percurso.
+    \item \textbf{Dados Meteorológicos:} Precipitação, vento e temperatura horários obtidos da \textit{Historical Weather API} do Open-Meteo \cite{openmeteo} para o centro da cidade e para cinco regiões (Centro, Norte, Sul, Leste e Oeste). Nas horas cobertas pelas coletas, choveu 17,5\,mm no centro em setembro e 78,5\,mm em novembro.
+    \item \textbf{Dados de Eventos de Exceção:} Histórico de alagamentos do Centro de Gerenciamento de Emergências Climáticas (CGE) da Prefeitura de São Paulo \cite{cge}, que registra rua, referência, sentido e horários de início e fim de cada ocorrência. Nos períodos de coleta foram registrados 46 pontos de alagamento, 13 em setembro e 33 em novembro.
+\end{itemize}
 
-\textbf{Dados estáticos (GTFS).} Do GTFS da SPTrans foram usados \texttt{shapes.txt} (traçado das linhas), \texttt{stops.txt} e \texttt{stop\_times.txt} (pontos de parada e sua sequência) e \texttt{frequencies.txt} (intervalo planejado entre ônibus por faixa horária). Os horários de \texttt{stop\_times.txt} são interpolados linearmente pela própria SPTrans (intervalo constante entre pontos), por isso não foram usados como referência de pontualidade.
+\subsection*{Etapa 2: Pré-processamento, Limpeza e Alinhamento Espacial}
+Devido às imprecisões e perdas de sinal inerentes aos rastreadores GPS urbanos, os registros de geolocalização AVL passam por um pipeline rigoroso de limpeza física e de alinhamento espacial:
 
-\textbf{Clima.} Precipitação, vento e temperatura horários foram obtidos da \textit{Historical Weather API} do Open-Meteo para o centro de São Paulo. Uma segunda base, com as mesmas variáveis para cinco regiões da cidade, foi usada em um experimento complementar.
+\begin{enumerate}
+    \item \textbf{Ajuste de Paradas:} Como os pontos registrados no \texttt{stops.txt} situam-se geograficamente nas calçadas, calcula-se a projeção ortogonal mais curta desses pontos sobre o itinerário da via contido no \texttt{shapes.txt}. O mesmo é feito com cada leitura de GPS, obtendo-se a distância percorrida ao longo da linha ($s$).
+    \item \textbf{Cálculo de Distância:} Para calcular com maior precisão a distância dos sinais de GPS e analisar a formação de comboios, a distância $d$ entre dois pontos geográficos foi calculada de acordo com a Equação de Haversine (1), abaixo, onde $r$ é o raio da Terra, $\phi_1$ e $\phi_2$ representam as latitudes dos pontos, e $\lambda_1$ e $\lambda_2$ suas respectivas longitudes.
 
-\textbf{Eventos de exceção.} A API da ARTESP, prevista inicialmente, cobre apenas rodovias estaduais, enquanto as linhas estudadas circulam em vias municipais. Ela foi substituída pelo histórico de pontos de alagamento do Centro de Gerenciamento de Emergências Climáticas (CGE) da Prefeitura, que informa rua, referência, sentido e horários de início e fim de cada ocorrência. Os endereços foram geocodificados com o OpenStreetMap (Nominatim para endereços com número e Overpass para cruzamentos). No período foram registrados 13 pontos de alagamento (4 em 21/09 e 9 em 22/09).
+    A escolha deste método geodésico justifica-se por dois fatores fundamentais. Primeiro, corrige as distorções inerentes ao cálculo de distância Euclidiana ao considerar a curvatura terrestre, garantindo fidelidade geométrica. Segundo, mitiga o efeito de ``cânions urbanos'', que consiste no bloqueio e reflexão contínua de sinais de satélite pela topografia e verticalização da cidade. O modelo esférico permitiu estabelecer um raio de tolerância espacial de $150$ metros para ancorar os pontos de telemetria à malha viária, isolando ruídos de hardware de desvios reais.
 
-\subsection{Pré-processamento e alinhamento espacial}
+    \begin{equation}
+    d = 2r \arcsin\left(\sqrt{\sin^2\left(\frac{\phi_2 - \phi_1}{2}\right) + \cos(\phi_1)\cos(\phi_2)\sin^2\left(\frac{\lambda_2 - \lambda_1}{2}\right)}\right)
+    \end{equation}
 
-As coordenadas exportadas da planilha de coleta tiveram o ponto decimal convertido em separador de milhar (ex.: \texttt{-2.356.755.125}); como todas as coordenadas da cidade têm dois dígitos inteiros, elas foram reconstruídas removendo a pontuação e reposicionando a vírgula. O horário GPS foi convertido de UTC para o horário local. Registros duplicados e fora dos limites da cidade foram descartados (282 registros).
+    \item \textbf{Remoção de Anomalias:} Aplica-se um filtro lógico programado em Python para remover registros duplicados, transmissões espúrias com ``saltos geográficos'' baseados em velocidades fisicamente impossíveis (acima de 80\,km/h) e dados de ônibus parados em terminais. As leituras de cada veículo são separadas em viagens sempre que há mais de 15 minutos sem sinal ou um retorno ao início da linha.
+\end{enumerate}
 
-Cada traçado do \texttt{shapes.txt} foi tratado como uma polilinha cuja distância acumulada é calculada pela fórmula de Haversine. Cada leitura de GPS e cada ponto de parada foram projetados ortogonalmente sobre o traçado, obtendo-se a distância percorrida ao longo da linha ($s$) e a distância perpendicular ao traçado; leituras a mais de 150\,m do traçado seriam descartadas. As leituras de cada veículo foram separadas em viagens sempre que houve mais de 15 minutos sem sinal ou um recuo superior a 1\,km (retorno ao início da linha). Em cada viagem foram removidos saltos com velocidade implícita superior a 80\,km/h, e pequenos recuos causados por ruído foram achatados, tornando $s$ monotônico no tempo.
+\subsection*{Etapa 3: Tempo de Percurso por Trecho}
+Como a coleta tem resolução de 3 minutos, o instante em que o ônibus passa por um ponto é estimado por interpolação linear entre a última leitura antes e a primeira depois do ponto, desde que separadas por no máximo 7 minutos. Cada linha e sentido foi dividido em trechos de aproximadamente 2\,km, delimitados por pontos de parada. A variável-alvo é o \textbf{tempo de percurso de um ônibus em um trecho}. Após descartar passagens com velocidade média fora do intervalo de 2 a 60\,km/h, restaram 196.560 passagens em 83 trechos (52.492 na primeira coleta e 144.068 na segunda), com tempo médio de 7,6 minutos. O mesmo procedimento aplicado a todos os pontos de parada fornece os horários de passagem usados para comparar o intervalo real entre ônibus com o planejado no \texttt{frequencies.txt}. Considera-se \textit{comboio} a chegada com intervalo inferior a 25\% do planejado.
 
-\subsection{Variável-alvo: tempo de percurso por trecho}
+\subsection*{Etapa 4: Módulo de Inteligência de Contexto (CGE e Open-Meteo)}
+Este módulo é responsável por capturar, processar e integrar os eventos de exceção e as condições climáticas que afetam a fluidez da malha viária:
 
-Como a coleta tem resolução de 3 minutos, o instante em que o ônibus passa por um ponto foi estimado por interpolação linear entre a última leitura antes e a primeira depois do ponto, desde que separadas por no máximo 7 minutos. Cada linha e sentido foi dividido em trechos de aproximadamente 2\,km, delimitados por pontos de parada (o terminal inicial é ignorado para não contabilizar o tempo de espera). A variável-alvo é o \textbf{tempo de percurso de um ônibus em um trecho}. Passagens com velocidade média fora do intervalo de 2 a 60\,km/h foram descartadas, resultando em 52.492 passagens em 83 trechos. O mesmo procedimento aplicado a todos os pontos de parada gerou 281.433 horários de passagem, usados na análise de regularidade.
+\begin{enumerate}
+    \item \textbf{Geocodificação e Referenciamento Espacial:} A localização informada pelo CGE baseia-se em endereços (rua e número ou cruzamento de duas vias). Essa referência é convertida em coordenadas geográficas por meio do OpenStreetMap \cite{osm}, com o serviço Nominatim para endereços com número e o Overpass para cruzamentos. Em seguida, cada ocorrência é projetada sobre o traçado das linhas.
+    \item \textbf{Atribuição da Flag de Contexto:} Caso um alagamento esteja a até 300\,m do traçado, dentro dos limites de um trecho, e ocorra durante a passagem do ônibus, o sistema ativa a \textit{flag} de contexto (\textit{incidente\_flag} $= 1$). Foram marcadas 361 passagens.
+    \item \textbf{Variáveis Climáticas:} Cada passagem recebe a chuva na hora e acumulada nas últimas 3 horas, a temperatura e o vento, tanto do centro da cidade quanto da região mais próxima do trecho.
+\end{enumerate}
 
-\subsection{Integração de contexto}
+\subsection*{Etapa 5: Modelo Preditivo de Tempos de Viagem e Avaliação Comparativa}
+O núcleo preditivo do sistema é encarregado de estimar os tempos de viagem dos ônibus em cada trecho da rota:
 
-Cada passagem recebeu as variáveis climáticas da hora correspondente (chuva na hora, chuva acumulada em 3 horas, temperatura e vento). A \textit{flag} de contexto (\textit{incidente\_flag}) assume valor 1 quando a passagem ocorre durante um alagamento do CGE localizado a até 300\,m do traçado e dentro dos limites do trecho; no período, 258 passagens foram marcadas.
-
-\subsection{Modelagem e avaliação}
-
-As variáveis de entrada estão na Tabela~\ref{tab:features}. A mediana histórica e o tempo do ônibus anterior foram calculados apenas com dados de treino, evitando vazamento de informação.
-
-\begin{table}[ht]
-\centering
-\caption{Variáveis de entrada dos modelos.}
-\label{tab:features}
-\small
-\begin{tabular}{|l|l|}
-\hline
-\textbf{Grupo} & \textbf{Variáveis} \\ \hline
-Temporal & hora do dia (codificação seno/cosseno) \\ \hline
-Trecho & comprimento; mediana histórica do tempo no trecho naquela hora \\ \hline
-Operação & tempo do ônibus anterior no mesmo trecho; minutos desde a sua passagem \\ \hline
-Clima & chuva na hora; chuva acumulada em 3\,h; temperatura; vento \\ \hline
-Evento & \textit{incidente\_flag} (alagamento do CGE no trecho) \\ \hline
-\end{tabular}
-\end{table}
-
-O algoritmo principal é o K-Nearest Neighbors (KNN) para regressão, com padronização das variáveis: o tempo previsto é a média dos tempos das $k$ passagens históricas mais semelhantes. Foram avaliadas duas versões: \textit{sem contexto} (variáveis temporais, de trecho e de operação) e \textit{com contexto} (todas as variáveis). Para comparação, foram usadas duas referências simples (\textit{baselines}): a mediana histórica do trecho e o tempo do ônibus anterior.
-
-A divisão foi temporal: treino de 16 a 22/09 (39.870 passagens) e teste em 23/09 (12.622 passagens). O número de vizinhos $k \in \{1, \dots, 300\}$ e a ponderação (uniforme ou pela distância) foram escolhidos por validação cruzada em que cada dia de treino é usado uma vez como validação. As métricas são MAE, RMSE, MAPE e $R^2$. A incerteza da previsão do KNN foi estimada pelos percentis de 2,5\% e 97,5\% dos tempos dos $k$ vizinhos (intervalo de 95\%).
-
-\textbf{Regularidade e comboios.} O intervalo real entre ônibus consecutivos em cada ponto foi comparado ao intervalo planejado em \texttt{frequencies.txt}. Considerou-se \textit{comboio} a chegada com intervalo inferior a 25\% do planejado. Intervalos que atravessam falhas da coleta foram descartados.
+\begin{itemize}
+    \item \textbf{Vetor de Features de Entrada ($X_t$):} Para estimar o tempo de viagem de um veículo, a matriz de entrada do modelo consome:
+    \begin{enumerate}
+        \item O tempo de viagem do ônibus anterior (precedente) que completou o trecho recente e os minutos desde a sua passagem.
+        \item A mediana histórica do tempo no trecho para o mesmo tipo de dia e hora, calculada apenas com os dias de treino, e o comprimento do trecho.
+        \item Dados temporais (hora do dia em codificação seno e cosseno e fim de semana) e climáticos (chuva, temperatura e vento).
+        \item \textbf{Flag de Contexto (Diferencial):} Uma variável \textit{dummy} binária ($0$ ou $1$) que é ativada quando um alagamento do CGE está ativo no trecho.
+    \end{enumerate}
+    \item \textbf{Comparação de Algoritmos:} A fim de validar a eficácia do sistema, o projeto compara os seguintes algoritmos:
+    \begin{itemize}
+        \item \textbf{K-Nearest Neighbors (K-NN):} Abordagem de aprendizado não-paramétrica que busca predições com base na distância de características históricas semelhantes \cite{cover1967}.
+        \item \textbf{Random Forest (Floresta Aleatória):} Método baseado em comitê de múltiplas árvores de decisão (150 árvores) que combinam suas estimativas para obter uma regressão estável \cite{breiman2001}.
+        \item \textbf{Redes Neurais Artificiais (RNA/MLP):} Modelo multicamadas treinado com retropropagação de erro para capturar dinâmicas não lineares complexas \cite{goodfellow2016}, com ativação ReLU, otimizador Adam \cite{kingma2015} e parada antecipada.
+    \end{itemize}
+    \item \textbf{Variáveis de Contexto:} Cada algoritmo é treinado em três versões: \textit{sem contexto} (itens 1 a 3, sem o clima), \textit{contexto enxuto} (acrescenta apenas a chuva acumulada em 3\,h na região do trecho e a \textit{flag}) e \textit{contexto completo} (todas as variáveis). Como referência, são usados a mediana histórica do trecho e o tempo do ônibus anterior.
+    \item \textbf{Protocolo de Avaliação:} O conjunto de teste reúne o último dia da primeira coleta (23/09) e os três últimos dias úteis da segunda (17 a 19/11), com 51.258 passagens, e os outros 16 dias formam o treino. Os hiperparâmetros são escolhidos por validação cruzada em três grupos de dias inteiros: $k$ de 1 a 300 e ponderação uniforme ou pela distância no K-NN, fração de variáveis por divisão (0,7 ou 1,0) e mínimo de amostras por folha (3 ou 10) no Random Forest, e camadas ocultas $(64, 32)$ ou $(128, 64, 32)$ e regularização L2 ($10^{-4}$ ou $10^{-2}$) na RNA. As métricas são MAE, RMSE, MAPE e $R^2$, calculadas no teste inteiro, nas horas com chuva (pelo menos 0,5\,mm/h) e durante alagamentos. A contribuição de cada variável é medida por importância por permutação. Um experimento complementar de \textit{previsão antecipada} repete o protocolo sem as variáveis do ônibus anterior, que não estão disponíveis quando a previsão é feita com antecedência.
+\end{itemize}

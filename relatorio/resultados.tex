@@ -1,133 +1,154 @@
 % ============================================================
-% Seção de Resultados parciais (máximo 6 páginas)
-% Figuras esperadas em: figuras/
+% Resultados e discussão dos resultados (máximo 6 páginas + 1)
+% Figuras em: imagens/ (pasta usada no Overleaf)
 % ============================================================
-\section{Resultados parciais}
+\section{Resultados e discussão dos resultados}
 
-\subsection{Caracterização da operação}
+\subsection{Análise exploratória dos dados}
 
-A Figura~\ref{fig:velocidade} mostra a velocidade média por hora nos dias úteis. Todas as linhas apresentam quedas nos picos da manhã (7h--8h) e da tarde (17h--18h), passando de 25--30\,km/h na madrugada para 14--17\,km/h nas linhas da Zona Sul (607C-10, 6450-10 e 675K-10). As linhas 6000-10 e 4313-10, com longos trechos em avenidas largas, mantêm velocidades mais altas ao longo do dia. A semana de coleta teve pouca chuva: a maior precipitação horária registrada foi de 4,5\,mm/h.
+A Figura~\ref{fig:caracterizacao}a mostra a velocidade média por hora nos dias úteis das duas coletas. Todas as linhas desaceleram nos picos da manhã (7h e 8h) e da tarde (17h e 18h). As linhas da Zona Sul (607C-10, 6450-10 e 675K-10) são as mais lentas, com 15 a 17\,km/h nos picos, contra 19 a 21\,km/h da 4313-10 e da 6000-10, que percorrem longos trechos em avenidas largas.
 
-\begin{figure}[ht]
-\centering
-\includegraphics[width=0.85\textwidth]{figuras/02_velocidade_por_linha.png}
-\caption{Velocidade média por hora do dia, por linha (dias úteis).}
-\label{fig:velocidade}
-\end{figure}
-
-\subsection{Regularidade do serviço e formação de comboios}
-
-Uma primeira auditoria considerava a passagem de um ônibus quando uma leitura de GPS caía a até 150\,m do ponto e indicava intervalos reais de 10 a mais de 60 minutos. Ao refazer a análise, verificou-se que, com leituras a cada 3 minutos, um ônibus a 20\,km/h percorre cerca de 1\,km entre duas leituras e, na maioria das vezes, passa pelo ponto sem ser registrado dentro do raio. Nos cinco pontos auditados, esse critério detectou apenas 26\% a 51\% das passagens, inflando o intervalo medido (Figura~\ref{fig:metodo150}). Com a interpolação ao longo do traçado, o intervalo mediano real fica próximo do planejado.
+Para isolar o efeito da chuva, o tempo de cada passagem foi comparado com o tempo normal do mesmo trecho, tipo de dia e hora, definido como a mediana das passagens sem chuva nas três horas anteriores (Figura~\ref{fig:caracterizacao}b). A chuva fraca, presente em quase um terço das passagens, não altera o tempo de viagem. A chuva moderada (2 a 5\,mm/h na região do trecho) deixou as viagens em média 9 pontos percentuais mais lentas que as passagens sem chuva. A chuva forte não mostrou efeito, mas ocorreu em apenas quatro episódios, todos fora do pico ou no fim de semana (por exemplo, 12/11 às 14h na Zona Sul e um domingo às 21h), quando o trânsito é leve, e soma só 729 passagens.
 
 \begin{figure}[ht]
 \centering
-\includegraphics[width=0.85\textwidth]{figuras/21_metodo_150m_vs_interpolacao.png}
-\caption{Intervalo mediano entre ônibus nos pontos auditados: planejado, medido pelo raio de 150\,m e medido por interpolação.}
-\label{fig:metodo150}
-\end{figure}
-
-O problema da operação está na irregularidade, não no intervalo médio. O desvio-padrão dos intervalos tem a mesma ordem de grandeza da sua média, e de 13\% a 17\% das chegadas ocorrem em comboio (Tabela~\ref{tab:comboios}). As maiores taxas aparecem no pico da tarde e à noite: 22\% na 607C-10 entre 16h e 19h e 23\% na 6000-10 entre 20h e 23h. O diagrama espaço-tempo da Figura~\ref{fig:espacotempo} mostra o fenômeno: trajetórias que se aproximam e passam a andar juntas, típicas do mecanismo em que o ônibus atrasado embarca mais passageiros e é alcançado pelo seguinte.
-
-\begin{table}[ht]
+\begin{minipage}{0.52\textwidth}
 \centering
-\caption{Intervalo entre ônibus e taxa de comboios por linha (todos os pontos, dias úteis).}
-\label{tab:comboios}
-\small
-\begin{tabular}{|l|c|c|c|c|}
-\hline
-\textbf{Linha} & \textbf{Planejado (min)} & \textbf{Real, mediana (min)} & \textbf{Desvio-padrão (min)} & \textbf{Comboios (\%)} \\ \hline
-4313-10 & 8,0 & 7,6 & 7,2 & 12,7 \\ \hline
-6000-10 & 5,0 & 4,3 & 4,6 & 17,4 \\ \hline
-607C-10 & 5,0 & 4,7 & 5,0 & 15,5 \\ \hline
-6450-10 & 8,0 & 8,1 & 8,1 & 13,9 \\ \hline
-675K-10 & 7,0 & 6,9 & 6,5 & 14,5 \\ \hline
-\end{tabular}
-\end{table}
-
-\begin{figure}[ht]
-\centering
-\includegraphics[width=0.9\textwidth]{figuras/16_diagrama_espaco_tempo.png}
-\caption{Diagrama espaço-tempo da linha 4313-10 (ida) em 17/09, das 5h às 10h. Cada curva é um ônibus; os pontos vermelhos marcam chegadas em comboio.}
-\label{fig:espacotempo}
-\end{figure}
-
-\subsection{Previsão do tempo de percurso com KNN}
-
-A curva de validação (Figura~\ref{fig:knn}a) mostra o compromisso típico do KNN: com $k=1$ o modelo copia um único caso e erra 97\,s em média; o erro cai até $k=50$ (75\,s) e volta a subir quando vizinhos pouco semelhantes passam a ser incluídos. A ponderação pela distância foi ligeiramente melhor que a uniforme. Os valores escolhidos foram $k=150$ para o KNN sem contexto e $k=50$ para o KNN com contexto.
-
-\begin{figure}[ht]
-\centering
-\begin{minipage}{0.53\textwidth}
-\centering
-\includegraphics[width=\textwidth]{figuras/03_curva_k.png}\\
+\includegraphics[width=\textwidth]{imagens/f1_velocidade_por_linha.png}\\
 \small (a)
 \end{minipage}
 \hfill
-\begin{minipage}{0.43\textwidth}
+\begin{minipage}{0.46\textwidth}
 \centering
-\includegraphics[width=\textwidth]{figuras/05_previsto_vs_real.png}\\
+\includegraphics[width=\textwidth]{imagens/f2_efeito_chuva.png}\\
 \small (b)
 \end{minipage}
-\caption{(a) Erro de validação em função de $k$; (b) tempo previsto pelo KNN com contexto versus tempo real no dia de teste.}
-\label{fig:knn}
+\caption{(a) Velocidade média por hora do dia, por linha (dias úteis das duas coletas). (b) Diferença no tempo médio de viagem em relação às passagens sem chuva, por intensidade da chuva na região do trecho.}
+\label{fig:caracterizacao}
 \end{figure}
 
-A Tabela~\ref{tab:metricas} resume o desempenho no dia de teste. O KNN sem contexto obteve MAE de 74\,s por trecho (MAPE de 13,6\%), 13\% abaixo da mediana histórica (85\,s) e 11\% abaixo do ônibus anterior (83\,s), além de reduzir o RMSE em relação à mediana histórica de 217\,s para 177\,s. A inclusão das variáveis de contexto não trouxe ganho (76\,s).
+Considerar a passagem de um ônibus quando uma leitura de GPS cai a até 150\,m do ponto, com leituras a cada 3 minutos, detecta apenas 26\% a 51\% das passagens e infla os intervalos medidos. A interpolação ao longo do traçado corrige esse viés. Com as duas coletas (918 mil intervalos em 432 pontos, dias úteis), o intervalo mediano real continua próximo do planejado em todas as linhas (Tabela~\ref{tab:comboios}).
+
+O problema da operação está na irregularidade, não no intervalo médio: o desvio-padrão dos intervalos tem a mesma ordem de grandeza da sua média, e de 12\% a 18\% das chegadas ocorrem em comboio. As taxas são estáveis entre as duas coletas, o que indica um padrão estrutural da operação, e não da semana observada. As maiores taxas aparecem à noite na 6000-10 (24\% entre 20h e 23h) e no pico da tarde na 607C-10 (22\% entre 16h e 19h). O padrão é coerente com o mecanismo descrito na introdução, em que o ônibus atrasado embarca mais passageiros e é alcançado pelo seguinte.
 
 \begin{table}[ht]
 \centering
-\caption{Desempenho no dia de teste (23/09). Tempo médio por trecho: 7,7 minutos.}
-\label{tab:metricas}
+\caption{Intervalo entre ônibus e taxa de comboios por linha (todos os pontos, dias úteis das duas coletas).}
+\label{tab:comboios}
 \small
-\begin{tabular}{|l|c|c|c|c|}
+\begin{tabular}{|l|c|c|c|c|c|}
 \hline
-\textbf{Modelo} & \textbf{MAE (s)} & \textbf{RMSE (s)} & \textbf{MAPE (\%)} & \textbf{$R^2$} \\ \hline
-Mediana histórica (\textit{baseline}) & 85,2 & 217,3 & 14,5 & 0,40 \\ \hline
-Ônibus anterior (\textit{baseline}) & 83,3 & 179,0 & 16,1 & 0,59 \\ \hline
-\textbf{KNN sem contexto} ($k=150$) & \textbf{74,1} & \textbf{176,6} & \textbf{13,6} & \textbf{0,60} \\ \hline
-KNN com contexto ($k=50$) & 76,5 & 178,3 & 14,1 & 0,60 \\ \hline
+\textbf{Linha} & \textbf{Planejado} & \textbf{Real (mediana)} & \textbf{Desvio-padrão} & \multicolumn{2}{c|}{\textbf{Comboios (\%)}} \\
+ & \textbf{(min)} & \textbf{(min)} & \textbf{(min)} & \textbf{set.} & \textbf{nov.} \\ \hline
+4313-10 & 8,0 & 7,9 & 8,0 & 12,7 & 11,4 \\ \hline
+6000-10 & 5,0 & 4,2 & 4,8 & 17,4 & 17,9 \\ \hline
+607C-10 & 5,0 & 4,7 & 5,2 & 15,5 & 15,4 \\ \hline
+6450-10 & 8,0 & 8,3 & 7,9 & 13,9 & 11,9 \\ \hline
+675K-10 & 7,0 & 7,4 & 7,0 & 14,5 & 11,9 \\ \hline
 \end{tabular}
 \end{table}
 
-A Figura~\ref{fig:knn}b mostra que as previsões se concentram em torno da diagonal, mas as passagens muito lentas (acima de 15 minutos) ficam abaixo dela: o modelo subestima atrasos extremos, que são raros no histórico. O erro também varia ao longo do dia (Figura~\ref{fig:erros}), com picos às 8h--9h e 17h--20h; é justamente nos picos que o KNN mais se afasta da mediana histórica (cerca de 100\,s contra 127\,s às 8h).
+\subsection{Comparação dos modelos de previsão}
 
-A Figura~\ref{fig:serie} ilustra a previsão em um trecho da linha 6000-10 ao longo do dia de teste, junto com o intervalo de 95\% obtido a partir dos vizinhos. Na média, o intervalo tem largura de 4,1 minutos e contém 90,8\% dos tempos reais, pouco abaixo da cobertura nominal de 95\%.
+A Tabela~\ref{tab:metricas} e a Figura~\ref{fig:comparacao} resumem o desempenho no conjunto de teste, em que o tempo médio por trecho é de 8,0 minutos. Os três algoritmos superam com folga as duas referências: o Random Forest sem contexto obteve MAE de 73,1\,s por trecho, 14\% abaixo da mediana histórica (85,5\,s) e 17\% abaixo do tempo do ônibus anterior (88,4\,s), e o $R^2$ subiu de 0,46 para 0,67. As duas referências erram de formas complementares: a mediana histórica não percebe as condições do dia, e o ônibus anterior reage a elas, mas carrega a variação de um único veículo. Os modelos combinam as duas informações e ficam melhores que ambas.
+
+\begin{table}[ht]
+\centering
+\caption{Desempenho no conjunto de teste (23/09 e 17 a 19/11, 51.258 passagens).}
+\label{tab:metricas}
+\small
+\begin{tabular}{|l|l|c|c|c|c|}
+\hline
+\textbf{Modelo} & \textbf{Versão} & \textbf{MAE (s)} & \textbf{RMSE (s)} & \textbf{MAPE (\%)} & \textbf{$R^2$} \\ \hline
+Mediana histórica & \textit{baseline} & 85,5 & 191,9 & 15,0 & 0,46 \\ \hline
+Ônibus anterior & \textit{baseline} & 88,4 & 167,1 & 17,9 & 0,59 \\ \hline
+KNN ($k=150$) & sem contexto & 73,7 & 152,1 & 14,3 & 0,66 \\
+KNN ($k=100$) & contexto enxuto & 74,7 & 153,5 & 14,5 & 0,66 \\
+KNN ($k=100$) & contexto completo & 78,3 & 159,7 & 15,3 & 0,63 \\ \hline
+Random Forest & sem contexto & \textbf{73,1} & 150,7 & \textbf{14,1} & 0,67 \\
+Random Forest & contexto enxuto & 73,2 & 150,4 & 14,2 & 0,67 \\
+Random Forest & contexto completo & 73,2 & 150,3 & 14,3 & 0,67 \\ \hline
+MLP $(64, 32)$ & sem contexto & 73,6 & \textbf{147,9} & 14,5 & \textbf{0,68} \\
+MLP $(64, 32)$ & contexto enxuto & 74,4 & 153,6 & 14,4 & 0,66 \\
+MLP $(64, 32)$ & contexto completo & 78,3 & 158,1 & 15,1 & 0,64 \\ \hline
+\end{tabular}
+\end{table}
 
 \begin{figure}[ht]
 \centering
-\includegraphics[width=0.9\textwidth]{figuras/07_serie_trecho.png}
-\caption{Tempo real e previsto em um trecho da linha 6000-10 em 23/09, com o intervalo de 95\% do KNN.}
-\label{fig:serie}
+\includegraphics[width=0.72\textwidth]{imagens/30_comparacao_modelos.png}
+\caption{Erro absoluto médio no conjunto de teste. A cor indica o algoritmo (RNA = MLP) e o preenchimento indica a versão das variáveis de contexto.}
+\label{fig:comparacao}
 \end{figure}
+
+Entre os algoritmos, a diferença é pequena: o MAE das versões sem contexto varia apenas de 73,1 a 73,7\,s. O Random Forest tem o menor MAE e o MLP, o menor RMSE e o maior $R^2$, ou seja, o MLP erra menos nas passagens mais lentas, que pesam mais no RMSE. Na validação, todos preferiram modelos suaves: muitos vizinhos no KNN ($k$ de 100 a 150, ponderados pela distância), folhas com pelo menos 10 amostras no Random Forest e a menor das duas redes no MLP. Isso é coerente com um alvo ruidoso, em que uma mesma condição produz tempos de viagem bem diferentes.
+
+A Figura~\ref{fig:hora} mostra que o ganho dos modelos se concentra nos horários de pico: às 7h, 8h, 17h e 18h, o MAE cai de 114\,s na mediana histórica para cerca de 93\,s nos três modelos (18\% a menos), contra 12\% fora do pico. É nos picos que o dia corrente mais se afasta do comportamento típico, e o tempo do ônibus anterior ajuda os modelos a perceber isso. Por outro lado, os três modelos subestimam as passagens muito lentas: as previsões acompanham bem os tempos reais até cerca de 12 minutos, mas raramente passam de 15 minutos. Nas 2.561 passagens acima de 15 minutos, o Random Forest e o MLP ficam em média 4,9 minutos abaixo do real. Atrasos tão grandes são raros no treino, e os três algoritmos tendem a prever valores próximos aos de casos já vistos.
 
 \begin{figure}[ht]
 \centering
-\includegraphics[width=0.75\textwidth]{figuras/06_erro_por_hora.png}
-\caption{Erro absoluto médio por hora no dia de teste.}
-\label{fig:erros}
+\includegraphics[width=0.72\textwidth]{imagens/31_erro_por_hora.png}
+\caption{Erro absoluto médio por hora do dia no conjunto de teste (modelos com contexto completo e referências).}
+\label{fig:hora}
 \end{figure}
 
-\textbf{Experimento com clima regional.} Para verificar se a ausência de efeito do clima se devia à medição em um único ponto, os modelos foram reavaliados com validação deixando um dia de fora, usando a chuva da região mais próxima de cada trecho. O resultado foi o oposto do esperado: o MAE do KNN passou de 68,2\,s sem clima para 71,3\,s com a chuva do centro e 74,2\,s com a chuva regional; nas horas com chuva, de 69,3\,s para 76,7\,s e 105,0\,s, respectivamente. Com apenas cinco dias, o padrão de chuva identifica o dia, e o modelo passa a buscar vizinhos de um dia com trânsito diferente em vez de aprender o efeito da chuva.
+\subsection{Efeito das variáveis de contexto}
+
+A hipótese central do trabalho era que clima e eventos de exceção melhorariam a previsão. Os resultados não a confirmam. No Random Forest, as três versões têm praticamente o mesmo erro (73,1 a 73,2\,s). No KNN e no MLP, o contexto completo \emph{piorou} o MAE em cerca de 5\,s. A importância por permutação no Random Forest com contexto completo explica o resultado: a mediana histórica (62,6\,s) e o tempo do ônibus anterior (44,9\,s) concentram quase toda a informação, e cada variável de clima contribui com menos de 0,4\,s. A \textit{flag} de alagamento tem importância nula.
+
+A piora no KNN e no MLP tem causas diferentes, mas o mesmo efeito. No KNN, após a padronização, as seis variáveis de clima pesam tanto quanto o histórico na distância entre passagens, e o modelo passa a buscar vizinhos com clima parecido em vez de trânsito parecido. No MLP, com apenas 16 dias de treino, o clima funciona quase como um identificador do dia, e a rede aprende padrões específicos desses dias. A versão enxuta, com apenas a chuva acumulada na região e a \textit{flag}, confirma essa interpretação: ela recupera quase toda a perda (KNN de 78,3 para 74,7\,s e MLP de 78,3 para 74,4\,s), mas continua sem superar a versão sem contexto.
+
+A chuva, no entanto, dificulta a previsão (Figura~\ref{fig:condicao}): nas horas com chuva, o MAE de todos os modelos sobe de cerca de 71\,s para 91 a 111\,s. O único ganho do contexto aparece aí, e é pequeno: o Random Forest com contexto completo erra 90,7\,s com chuva, contra 92,1\,s sem contexto. O erro também é maior na coleta 2 (73,8 a 80,2\,s, contra 69,8 a 73,4\,s na coleta 1), que é mais chuvosa. Ou seja, a chuva aumenta a incerteza da viagem, mas as variáveis horárias de precipitação não descrevem o seu efeito com precisão suficiente para os modelos o aprenderem com duas semanas de dados.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.72\textwidth]{imagens/32_erro_por_condicao.png}
+\caption{Erro absoluto médio dos modelos com contexto completo e das referências, sem chuva, com chuva e durante alagamentos do CGE (18/11).}
+\label{fig:condicao}
+\end{figure}
 
 \subsection{Eventos de exceção: alagamentos}
 
-Em 22/09, o CGE registrou um alagamento na Av.\ Santo Amaro, esquina com a Av.\ Roque Petroni Júnior, entre 6h28 e 10h20, sobre o traçado das linhas 607C-10 e 6450-10. A Figura~\ref{fig:alagamento}a compara o tempo de percurso nesse dia com a mediana dos outros dias, no mesmo trecho e horário. Às 8h, os trechos com alagamento estavam 20\% mais lentos que o normal, enquanto os demais trechos das mesmas linhas estavam cerca de 5\% mais lentos; a diferença desaparece após o fim da ocorrência. Os registros só começam por volta das 8h por falha na coleta.
+A Figura~\ref{fig:alagamento} compara o tempo de viagem nos dois dias úteis com mais alagamentos sobre as linhas estudadas com a mediana dos demais dias úteis, no mesmo trecho e horário. Em 22/09, o alagamento na Av.\ Santo Amaro começou às 6h28, mas a coleta só foi retomada às 8h. Entre 8h e 8h30, os trechos alagados estavam 18\% mais lentos que o normal, contra 9\% nos demais trechos das mesmas linhas, e a diferença desaparece em seguida. Em 18/11, os alagamentos na Av.\ Alcântara Machado (4313-10) e na Marginal Pinheiros e Av.\ das Nações Unidas (607C-10), entre 17h e 19h45, tiveram efeito muito maior: durante as ocorrências, os trechos alagados ficaram em mediana 50\% mais lentos que o normal, contra 13\% nos demais trechos, com pico acima de 100\% às 19h.
 
 \begin{figure}[ht]
 \centering
-\begin{minipage}{0.53\textwidth}
-\centering
-\includegraphics[width=\textwidth]{figuras/10_estudo_de_caso_alagamento.png}\\
-\small (a)
-\end{minipage}
-\hfill
-\begin{minipage}{0.45\textwidth}
-\centering
-\includegraphics[width=\textwidth]{figuras/11_erro_durante_alagamento.png}\\
-\small (b)
-\end{minipage}
-\caption{(a) Tempo de percurso em 22/09 em relação a um dia normal; (b) erro dos modelos nas passagens com e sem alagamento.}
+\includegraphics[width=0.95\textwidth]{imagens/f3_estudos_de_caso_alagamento.png}
+\caption{Tempo de viagem em relação a um dia útil normal nos trechos com alagamento do CGE e nos demais trechos das mesmas linhas, em 22/09 e 18/11. A faixa azul marca o período das passagens afetadas.}
 \label{fig:alagamento}
 \end{figure}
 
-Treinando com os demais dias e testando em 22/09, o erro aumentou nas 258 passagens afetadas pelo alagamento (Figura~\ref{fig:alagamento}b): no KNN, de 73\,s para 95\,s (cerca de 30\% a mais); na mediana histórica, de 74\,s para 102\,s (38\% a mais). No entanto, a \textit{flag} de alagamento não pôde ser aprendida: os eventos de 21/09 ocorreram em horários sem coleta, de modo que nenhuma passagem do conjunto de treino tinha \textit{flag} igual a 1 e os modelos com e sem a \textit{flag} produziram o mesmo resultado.
+Como 18/11 pertence ao conjunto de teste, é possível medir o desempenho dos modelos nesse evento. Nas 42 passagens afetadas, o tempo real médio foi de 19,5 minutos. A mediana histórica previu 9,5 minutos (erro médio de 607\,s), e o ônibus anterior, 15,1 minutos (481\,s). Os três modelos sem contexto e o Random Forest com contexto previram de 13 a 14 minutos, com erros de 446 a 469\,s, enquanto o KNN com contexto errou 588\,s. Os modelos percebem parte do atraso por meio do ônibus anterior, que já passou pelo trecho alagado, mas continuam subestimando o tempo real em 5 a 6,5 minutos (Figura~\ref{fig:condicao}). A \textit{flag} de alagamento não ajudou: das 319 passagens marcadas no treino, 258 vêm de um único evento (22/09), de efeito pequeno, e as demais de dois dias de novembro (13 e 15/11), o que é insuficiente para que os modelos aprendam uma relação consistente.
+
+A Figura~\ref{fig:serie} mostra esse comportamento em detalhe. Na chegada da 607C-10 ao Terminal Santo Amaro, o tempo de viagem subiu de forma gradual a partir das 16h. O Random Forest e o MLP acompanharam a subida, porque cada ônibus que concluía o trecho informava o atraso ao seguinte, enquanto o KNN e a mediana histórica ficaram próximos do valor normal. Na Av.\ Alcântara Machado (4313-10), ao contrário, o trecho travou de repente: os primeiros ônibus levaram de 35 a 50 minutos, contra cerca de 8 minutos normalmente, e nenhum modelo antecipou o atraso. Os modelos, portanto, \emph{reagem} a um atraso já em curso, mas não o \emph{antecipam}. Esse é justamente o cenário em que uma rota alternativa seria mais útil, e onde os modelos ainda têm o maior espaço para melhorar.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.95\textwidth]{imagens/f4_serie_alagamento_modelos.png}
+\caption{Tempo real e previsto em dois trechos alagados em 18/11 (dia de teste), modelos com contexto completo. A faixa azul marca as passagens afetadas por alagamento do CGE.}
+\label{fig:serie}
+\end{figure}
+
+\subsection{Previsão antecipada}
+
+Nos resultados anteriores, os modelos usam o tempo do ônibus que acabou de concluir o trecho, informação que só existe no momento da viagem e que já reflete a chuva e o trânsito daquele instante. Para recomendar uma rota alternativa, porém, a previsão precisa ser feita com antecedência, quando essa informação ainda não está disponível, e é nesse cenário que o contexto teria mais espaço para contribuir. Para testar essa hipótese, os três algoritmos foram treinados novamente sem as variáveis do ônibus anterior, com o mesmo protocolo. O clima usado é o observado, o que equivale a supor uma previsão meteorológica perfeita.
+
+\begin{table}[ht]
+\centering
+\caption{MAE (s) na previsão antecipada, sem as variáveis do ônibus anterior.}
+\label{tab:antecipada}
+\small
+\begin{tabular}{|l|l|c|c|c|}
+\hline
+\textbf{Modelo} & \textbf{Versão} & \textbf{Geral} & \textbf{Com chuva} & \textbf{Alagamento} \\ \hline
+Mediana histórica & \textit{baseline} & 85,5 & 119,8 & 607 \\ \hline
+KNN & sem contexto & 85,7 & 118,6 & 580 \\
+KNN & contexto completo & 91,7 & 145,3 & 646 \\ \hline
+Random Forest & sem contexto & 86,0 & 119,5 & 587 \\
+Random Forest & contexto completo & 86,9 & \textbf{116,4} & \textbf{520} \\ \hline
+MLP & sem contexto & \textbf{85,0} & 117,9 & 579 \\
+MLP & contexto completo & 97,2 & 138,3 & 526 \\ \hline
+\end{tabular}
+\end{table}
+
+Sem o ônibus anterior, os três modelos ficam praticamente iguais à mediana histórica (MAE de 85,0 a 86,0\,s, contra 85,5\,s, Tabela~\ref{tab:antecipada}). Todo o ganho de 14\% observado na previsão imediata vinha, portanto, da informação em tempo real. Com as variáveis restantes, os modelos reaprendem a própria mediana, que passa a responder por quase toda a importância das variáveis. Mesmo nesse cenário, o contexto não reduziu o erro geral em nenhum algoritmo (a versão enxuta também não), e no KNN e no MLP voltou a piorá-lo. O único sinal favorável aparece no Random Forest: com contexto completo, o erro nas horas com chuva caiu de 119,5 para 116,4\,s e, nas 42 passagens com alagamento, de 587 para 520\,s (11\% a menos). Como esse último valor vem de um único evento, trata-se de um indício, e não de uma conclusão. O resultado reforça que o limite está nos dados de contexto (chuva horária estimada em uma grade de vários quilômetros e poucos eventos de exceção no treino), e não no algoritmo ou na formulação do problema.
