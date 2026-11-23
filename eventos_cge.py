@@ -7,7 +7,7 @@ import pandas as pd
 from sqlalchemy import create_engine
 from dotenv import load_dotenv
 
-from preparar_dados import Tracado, carregar_gtfs
+from preparar_dados import Tracado, carregar_gtfs, SUFIXO
 
 load_dotenv()
 
@@ -17,6 +17,8 @@ load_dotenv()
 engine = create_engine(os.getenv("DATABASE_URL"))
 
 DATAS = pd.date_range("2026-09-16", "2026-09-23", freq="D")
+if SUFIXO:  # --completo: inclui a segunda coleta
+    DATAS = DATAS.append(pd.date_range("2026-11-06", "2026-11-19", freq="D"))
 URL_CGE = "https://www.cgesp.org/v3/alagamentos.jsp"
 URL_NOMINATIM = "https://nominatim.openstreetmap.org/search"
 URL_OVERPASS = "https://overpass-api.de/api/interpreter"
@@ -100,7 +102,18 @@ def cruzamento(rua1, rua2, cache):
                     f'way(area.a)["highway"]["name"~"{regex_nome(rua1)}",i]->.w1;'
                     f'way(area.a)["highway"]["name"~"{regex_nome(rua2)}",i]->.w2;'
                     f'node(w.w1)(w.w2);out;')
-        nos = requests.post(URL_OVERPASS, data={"data": consulta}, headers=HEADERS, timeout=90).json()["elements"]
+        for tentativa in range(4):
+            try:
+                resposta = requests.post(URL_OVERPASS, data={"data": consulta}, headers=HEADERS, timeout=90)
+                resposta.raise_for_status()
+                nos = resposta.json()["elements"]
+                break
+            except (requests.RequestException, ValueError, KeyError):
+                # Overpass sobrecarregado (429/504 ou HTML em vez de JSON): espera e tenta de novo
+                time.sleep(15 * (tentativa + 1))
+        else:
+            print(f"  Overpass indisponível para {rua1} x {rua2}; usando só a rua")
+            return None  # não vai para o cache, para tentar de novo numa próxima execução
         cache[chave] = {"lat": nos[0]["lat"], "lon": nos[0]["lon"]} if nos else None
     return cache[chave]
 
@@ -150,10 +163,10 @@ if __name__ == "__main__":
                                        "direction_id": vg["direction_id"], "s_evento": s, "dist_tracado_m": d}))
     projecoes = pd.concat(projecoes)
 
-    eventos.to_sql("eventos_cge", engine, if_exists="replace", index=False)
-    projecoes.to_sql("eventos_linha", engine, if_exists="replace", index=False)
+    eventos.to_sql("eventos_cge" + SUFIXO, engine, if_exists="replace", index=False)
+    projecoes.to_sql("eventos_linha" + SUFIXO, engine, if_exists="replace", index=False)
 
     perto = projecoes[projecoes["dist_tracado_m"] <= 1000].merge(eventos, on="evento_id")
-    print(f"\n{len(eventos)} eventos salvos em 'eventos_cge'. Eventos a até 1 km de alguma linha:")
+    print(f"\n{len(eventos)} eventos salvos em 'eventos_cge{SUFIXO}'. Eventos a até 1 km de alguma linha:")
     print(perto[["inicio", "fim", "rua", "referencia", "precisao_geo", "linha", "direction_id",
                  "dist_tracado_m"]].round({"dist_tracado_m": 0}).to_string(index=False))
