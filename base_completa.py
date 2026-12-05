@@ -21,28 +21,26 @@ from modelo_knn import carregar, metricas, CHAVE_TRECHO, JANELA_ANTERIOR_MIN
 SUFIXO = "_completo"
 PASTA = "resultados/modelos"
 ALVO = "tempo_percurso_s"
-# Teste: último dia da coleta 1 e últimos 3 dias úteis da coleta 2. O resto é treino.
+
 DIAS_TESTE = pd.to_datetime(["2026-09-23", "2026-11-17", "2026-11-18", "2026-11-19"])
 N_FOLDS = 3          # validação cruzada agrupada por dia (dias inteiros ficam juntos)
 SEMENTE = 42
 LIMIAR_CHUVA_MM = 0.5
 
 FEATURES_BASE = [
-    "hora_sin", "hora_cos",          # horário do dia (cíclico)
-    "fim_de_semana",                 # a coleta 2 inclui sábados e domingos
-    "tempo_historico_s",             # mediana histórica do trecho (tipo de dia x hora)
+    "hora_sin", "hora_cos",         
+    "fim_de_semana",               
+    "tempo_historico_s",           
     "comprimento_m",
-    "tempo_onibus_anterior_s",       # ônibus precedente no mesmo trecho
+    "tempo_onibus_anterior_s", 
     "min_desde_anterior",
 ]
 FEATURES_CLIMA = [
-    "chuva_mm", "chuva_3h_mm", "temperatura_c", "vento_kmh",   # Open-Meteo, centro de SP
-    "chuva_regiao_mm", "chuva_regiao_3h_mm",                   # Open-Meteo, região do trecho
+    "chuva_mm", "chuva_3h_mm", "temperatura_c", "vento_kmh",  
+    "chuva_regiao_mm", "chuva_regiao_3h_mm",                   
 ]
-FEATURES_EVENTOS = ["incidente_flag"]                          # alagamento do CGE no trecho
-# Contexto enxuto: só a chuva acumulada na região do trecho e o alagamento. Com as 7 variáveis
-# de clima, o KNN e a RNA pioraram (o clima "dilui" a distância do KNN e vira quase um
-# identificador do dia para a RNA, com só 16 dias de treino).
+FEATURES_EVENTOS = ["incidente_flag"]                    
+
 FEATURES_CONTEXTO_ENXUTO = ["chuva_regiao_3h_mm"] + FEATURES_EVENTOS
 CONJUNTOS = {
     "sem contexto": FEATURES_BASE,
@@ -51,8 +49,6 @@ CONJUNTOS = {
 }
 BASELINES = ["Média histórica", "Ônibus anterior"]
 
-# Previsão antecipada (ex.: 30–60 min antes da viagem): o tempo do ônibus anterior ainda
-# não existe. Mesmos conjuntos, sem as variáveis de tempo real.
 TEMPO_REAL = ["tempo_onibus_anterior_s", "min_desde_anterior"]
 CONJUNTOS_ANTECIPADA = {nome: [f for f in feats if f not in TEMPO_REAL] for nome, feats in CONJUNTOS.items()}
 
