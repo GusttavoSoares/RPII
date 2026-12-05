@@ -1,8 +1,0 @@
-% ============================================================
-% Conclusão (máximo 1/2 página)
-% ============================================================
-\section{Conclusão}
-
-Este trabalho integrou três semanas de telemetria de cinco linhas de ônibus de São Paulo, GTFS, clima e alagamentos do CGE, e comparou KNN, Random Forest e MLP na previsão do tempo de percurso por trecho. Os três algoritmos tiveram desempenho praticamente igual e reduziram o erro em 14\% em relação à mediana histórica, principalmente nos horários de pico. A análise exploratória mostrou ainda que de 12\% a 18\% das chegadas ocorrem em comboio, padrão estável entre as duas coletas.
-
-A hipótese de que clima e eventos de exceção melhorariam a previsão não se confirmou. A chuva moderada e os alagamentos deixam as viagens mais lentas, mas essas variáveis não reduziram o erro médio, nem mesmo na previsão antecipada. Durante os alagamentos, os modelos \emph{reagem} ao atraso por meio do tempo do ônibus anterior, mas não o \emph{antecipam}. A principal limitação é a pequena quantidade de eventos no treino. Como trabalhos futuros, propõe-se coletar vários meses de dados, usar indicadores de chuva mais próximos dos trechos, como radar meteorológico, e integrar as previsões a um algoritmo de caminho mínimo em grafos para recomendar rotas alternativas.

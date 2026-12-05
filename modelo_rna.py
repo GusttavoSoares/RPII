@@ -157,7 +157,6 @@ def main():
         executar("RNA", criar_modelo, GRADE)
         return
 
-    # As mesmas junções do KNN também fornecem o ônibus anterior já concluído.
     dados = carregar()
     datas = dados["dia"]
     if dados["t_inicio"].isna().any():

@@ -1,0 +1,5 @@
+,MAE (s),RMSE (s),MAPE (%),R²
+Média histórica,85.21,217.31,14.46,0.4
+Ônibus anterior,83.29,178.95,16.13,0.59
+KNN sem contexto,74.12,176.56,13.61,0.6
+KNN com contexto,76.45,178.31,14.08,0.6

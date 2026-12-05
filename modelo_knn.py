@@ -96,13 +96,11 @@ def carregar(sufixo=""):
     """sufixo='_completo' usa as tabelas com as duas coletas (setembro + novembro)."""
     df = pd.read_sql(f"SELECT * FROM tempos_trecho{sufixo}", engine)
     clima = pd.read_sql(f"SELECT * FROM clima_horario{sufixo}", engine).sort_values("data_hora")
-    # Janela por tempo (não por linhas), para não somar horas de coletas diferentes
     clima["chuva_3h_mm"] = clima.rolling("3h", on="data_hora")["chuva_mm"].sum()
 
     df["hora_cheia"] = df["t_inicio"].dt.floor("h")
     df = df.merge(clima.rename(columns={"data_hora": "hora_cheia"}), on="hora_cheia", how="left")
 
-    # Chuva da região mais próxima de cada trecho (planilha clima_sp, ver importar_clima_regional.py)
     regiao = pd.read_sql(f"SELECT linha, direction_id, trecho, regiao FROM trecho_regiao{sufixo}", engine)
     clima_regional = pd.read_sql(f"SELECT * FROM clima_regional{sufixo}", engine)
     df = df.merge(regiao, on=CHAVE_TRECHO, how="left").merge(clima_regional, on=["regiao", "hora_cheia"], how="left")
@@ -114,7 +112,6 @@ def carregar(sufixo=""):
     df["hora_cos"] = np.cos(2 * np.pi * hora / 24)
     df["dia"] = df["t_inicio"].dt.normalize()
 
-    # Ônibus precedente: último veículo que TERMINOU o mesmo trecho antes deste começar
     df = df.sort_values("t_inicio")
     anteriores = (df[CHAVE_TRECHO + ["t_fim", "tempo_percurso_s"]]
                   .rename(columns={"t_fim": "t_fim_anterior", "tempo_percurso_s": "tempo_onibus_anterior_s"})
